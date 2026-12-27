@@ -154,6 +154,28 @@ body.quiz #list{opacity:.35;pointer-events:none}
 .banner{display:none;margin:10px 14px 0;padding:11px 13px;border-radius:12px;font-size:13px;line-height:1.6;
   background:#3a1d1d;border:1px solid #8a3b3b;color:#ffd9d9}
 
+/* quiz screen */
+#qscreen{position:fixed;left:0;right:0;top:0;bottom:0;z-index:70;background:var(--bg);display:none;flex-direction:column;
+  padding:calc(8px + env(safe-area-inset-top)) 16px calc(10px + env(safe-area-inset-bottom));}
+#qscreen.on{display:flex}
+.qstop{display:flex;align-items:center;justify-content:space-between;padding:8px 2px 6px;gap:10px}
+#qsProg{font-size:12.5px;letter-spacing:.12em;color:var(--gold);font-weight:700}
+.qexit{background:#141b25;border:1px solid var(--line);color:var(--dim);border-radius:999px;padding:7px 13px;font-size:12.5px;font-family:inherit;flex:0 0 auto}
+.qsbody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 2px 30px}
+#qsAsk{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:46vh;gap:14px;padding:10px 0}
+.qmark{width:98px;height:98px;border-radius:50%;border:2px solid var(--gold-dim);display:grid;place-items:center;font-size:46px;color:var(--gold);font-weight:800;background:#1a160f}
+.qasktxt{color:var(--dim);font-size:13px;text-align:center}
+.qbig{width:100%;max-width:440px;background:linear-gradient(90deg,#2a2113,#221a10);border:1px solid var(--gold-dim);color:var(--gold);font-weight:800;font-size:18px;padding:18px;border-radius:14px;font-family:inherit;cursor:pointer}
+.qbig:active{transform:scale(.99)}
+.qbig2{flex:1;background:var(--gold);border:0;color:#1b1408;font-weight:800;font-size:16px;padding:17px;border-radius:14px;font-family:inherit;cursor:pointer}
+.qghost{flex:1;background:#141b25;border:1px solid var(--line);color:var(--dim);font-size:14px;padding:17px;border-radius:14px;font-family:inherit;cursor:pointer;max-width:440px;width:100%}
+.qsTitle{font-size:19px;font-weight:800;line-height:1.35}
+.qsSub{color:var(--gold);font-size:12.5px;margin-top:6px;line-height:1.6}
+.qsBadges{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px}
+.qsClue{white-space:pre-line;font-size:13.5px;line-height:1.75;color:#d9d6cf;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px}
+.qsTip{font-size:12.5px;color:var(--green);margin-top:8px}
+.qsbtnrow{display:flex;gap:10px;margin-top:20px}
+
 @media (min-width:760px){
   body{max-width:760px;margin:0 auto}
   #player{left:50%;right:auto;width:760px;transform:translateX(-50%);border-left:1px solid var(--line);border-right:1px solid var(--line);border-radius:16px 16px 0 0}
@@ -229,9 +251,6 @@ body.quiz #list{opacity:.35;pointer-events:none}
   </div>
   <div class="time"><span id="cur">0:00</span><span id="tot">0:00</span></div>
   <div class="mkchips" id="mkchips"></div>
-  <div class="revealbar" id="revealbar" style="display:none">
-    <button class="quiz" id="revealBtn" style="margin:0">👁 揭晓答案</button>
-  </div>
 </div>
 
 <div id="scrim"></div>
@@ -249,10 +268,39 @@ body.quiz #list{opacity:.35;pointer-events:none}
   <button class="closebtn" id="sClose">收起</button>
 </div>
 
+<div id="qscreen">
+  <div class="qstop">
+    <span id="qsProg">随机抽考</span>
+    <button id="qsExit" class="qexit">✕ 退出抽考</button>
+  </div>
+  <div class="qsbody" id="qsBody">
+    <div id="qsAsk">
+      <div class="qmark">？</div>
+      <div class="qasktxt">正在播放 · 听完后点下面揭晓答案</div>
+      <button id="qsReveal" class="qbig">👁 揭晓答案</button>
+      <button id="qsReplay0" class="qghost">🔁 从头再听一遍</button>
+    </div>
+    <div id="qsAns" style="display:none">
+      <div class="qsTitle" id="qsTitle"></div>
+      <div class="qsSub" id="qsSub"></div>
+      <div class="qsBadges" id="qsBadges"></div>
+      <div class="qsClue" id="qsClue"></div>
+      <div class="qsTip" id="qsTip"></div>
+      <div id="qsMvWrap"></div>
+      <div id="qsMkWrap"></div>
+      <div class="note" id="qsNote"></div>
+      <div class="qsbtnrow">
+        <button id="qsReplay" class="qghost" style="max-width:none">🔁 再听</button>
+        <button id="qsNext" class="qbig2">下一首 →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <audio id="au" preload="metadata"></audio>
 
 <script>
-const DATA = [{"id":"t01","t":"歌剧《奥菲欧》序曲","c":"蒙特威尔第","era":"巴洛克","g":"歌剧","country":"意大利","yr":"1607","dur":105,"clue":"开场托卡塔：同音反复的号角式音型，古乐器音色，随后接短小的利都奈罗。\n没有人声、没有现代弦乐的“厚度”，像一幅古画；是全剧开场前的“号角召唤”。","tip":"巴洛克最早歌剧的开场号角"},{"id":"t02","t":"小提琴协奏曲《四季》“夏”第一乐章","c":"维瓦尔第","era":"巴洛克","g":"协奏曲","country":"意大利","yr":"1725","dur":319,"clue":"小提琴独奏＋弦乐＋通奏低音；独奏与全奏交替（回归曲式）。\n急促的短动机、弦乐震音、蜜蜂般飞快的音群——酷热、蚊蝇、酝酿中的雷雨；慢乐章后才在第三乐章下暴风雨。","tip":"炎热、困倦、蚊蝇嗡嗡","mv":[["Ⅰ","快板（酷热与慵懒）",1],["Ⅱ","慢板（蚊蝇与雷声）",0],["Ⅲ","急板（夏季暴风雨）",0]],"here":"Ⅰ"},{"id":"t03","t":"《戈德堡变奏曲》主题“咏叹调”","c":"J. S. 巴赫","era":"巴洛克","g":"钢琴独奏","country":"德国","yr":"1741","dur":188,"clue":"萨拉班德舞曲的三拍子，宁静、沉思；装饰音繁复但旋律极简。\n主题是 32 小节的低声部（和声）进行，全曲 30 段变奏都建立在这个低音上——听的是“低音骨架”，不是变奏的热闹。","tip":"三拍子、沉思、装饰音","mv":[["主题","咏叹调（32 小节低音主题）",1],["1—30","30 段变奏（每三首一组，最后一首为集腋成裘的集锦）",0],["再现","主题咏叹调再奏一次",0]],"here":"主题"},{"id":"t04","t":"清唱剧《弥赛亚》“一个婴儿将为我们诞生”","c":"亨德尔","era":"巴洛克","g":"清唱剧","country":"德国／英国","yr":"1741","dur":220,"clue":"合唱为主体：男低音独唱起句，合唱以赋格式模仿“For unto us a child is born”层层进入。\n弦乐＋通奏低音（羽管键琴/管风琴），英语唱词；结尾“Wonderful, Counsellor”转为明亮欢庆的副歌。","tip":"合唱赋格式进入，英语，欢庆","mv":[["PART I","弥赛亚降临的预言（本曲为第 12 首合唱）",1],["PART II","受难与复活（含《哈利路亚》合唱）",0],["PART III","救赎与复活的确信",0]],"here":"PART I"},{"id":"t05","t":"歌剧《费加罗的婚礼》序曲","c":"莫扎特","era":"古典主义","g":"歌剧","country":"奥地利","yr":"1786","dur":294,"clue":"Presto 极快，弦乐与木管的急流音型；没有慢引子，直接开跑。\n主题轻快机智、句法短促；尾声全奏收束。是“喜剧节奏”本身，不是剧中某段旋律。","tip":"极快、机智、无慢引子"},{"id":"t06","t":"钢琴奏鸣曲《月光》第三乐章","c":"贝多芬","era":"古典主义","g":"钢琴独奏","country":"德国","yr":"1801","dur":461,"clue":"Presto agitato 急板；右手八分音符分解和弦像风暴，左手低音推进。\n激烈、冲动，与第一乐章的月色形成极端反差；中间有短暂的抒情插段，结尾归于急板。","tip":"风暴般的分解和弦","mv":[["Ⅰ","慢板 Adagio sostenuto（月光）",0],["Ⅱ","小快板 Allegretto（间奏）",0],["Ⅲ","急板 Presto agitato（暴风雨）",1]],"here":"Ⅲ"},{"id":"t07","t":"第六交响曲《田园》第五乐章","c":"贝多芬","era":"古典主义","g":"交响曲","country":"德国","yr":"1808","dur":502,"clue":"“暴风雨后牧人的感恩之歌”：单簧管/圆号先吹出牧人号角式的主题，弦乐接着歌唱。\n旋律是 2/4 的田野舞曲式主题，配器温暖；结尾转为急板（Allegro）欢快地收束。","tip":"雨过天晴，牧人感恩","mv":[["Ⅰ","初到乡村的愉快感受",0],["Ⅱ","溪边（流水、鸟鸣）",0],["Ⅲ","乡村居民的欢聚",0],["Ⅳ","暴风雨",0],["Ⅴ","暴风雨后牧人的感恩之歌",1]],"here":"Ⅴ"},{"id":"t08","t":"第九交响曲《合唱》第四乐章","c":"贝多芬","era":"古典主义","g":"交响曲","country":"德国","yr":"1824","dur":1500,"clue":"开头乐队“狂呼”与低音弦乐宣叙调（像在说“不，不要这个”），依次回顾前三个乐章的主题。\n男中音唱“O Freunde, nicht diese Töne”引出《欢乐颂》主题；四重唱、大合唱、席勒原诗，d 小调转 D 大调。\n结构最复杂：进行曲段、赋格段、行板、双主题赋格、终曲急板都可能被抽到。","tip":"欢乐颂＋合唱＋终曲急板","mv":[["Ⅰ","快板（命运式动机）",0],["Ⅱ","极活泼的谐谑曲",0],["Ⅲ","如歌的慢板",0],["Ⅳ","急板—合唱《欢乐颂》",1]],"here":"Ⅳ","mk":[[0,"引子：乐队狂呼＋低音弦乐宣叙调"],[178,"男中音宣叙“O Freunde, nicht diese Töne”"],[238,"主题呈示：男中音与合唱应答“Freude”"],[330,"合唱与乐队全奏：《欢乐颂》主题"],[645,"男声进行曲段（“Froh, wie seine Sonnen fliegen”）"],[833,"赋格段（“Laufet, Brüder, eure Bahn”）"],[895,"行板：“Seid umschlungen, Millionen”"],[1110,"双主题赋格（欢乐颂＋拥抱主题）"],[1400,"终曲急板 Prestissimo"]]},{"id":"t09","t":"艺术歌曲《魔王》","c":"舒伯特","era":"浪漫主义","g":"艺术歌曲","country":"奥地利","yr":"1815","dur":266,"clue":"通谱体（durchkomponiert）：一人唱四个角色（叙述者、父亲、儿子、魔王），靠音色与音区变换。\n钢琴三连音型从头到尾：急促的马蹄与风声；魔王用轻柔的歌唱线条（假声般的甜），儿子惊叫、父亲强作镇定。\n结尾由叙述者收场，音乐归于平静的悲剧。","tip":"通谱体、四个角色、三连音马蹄"},{"id":"t10","t":"《第八交响曲“千人”》第一乐章（开头）","c":"马勒","era":"浪漫主义","g":"交响曲","country":"奥地利","yr":"1907","dur":86,"clue":"双合唱＋八位独唱＋大乐队；拉丁文“Veni, creator spiritus”（来吧，创造之灵）。\n开篇就是全奏与合唱的猛烈呼喊“Veni!”，铜管与管风琴般的音响；片段很短（约 1 分半），是“开天辟地”式的开头。","tip":"拉丁文合唱、巨大音响、Veni 呼喊","mv":[["Ⅰ","Veni creator spiritus（圣灵降临节赞美诗）",1],["Ⅱ","浮士德终场（Faust II）",0]],"here":"Ⅰ"},{"id":"t11","t":"第一交响曲第四乐章主部主题","c":"勃拉姆斯","era":"浪漫主义","g":"交响曲","country":"德国","yr":"1876","dur":37,"clue":"C 大调、宽广的众赞歌式旋律，弦乐齐奏、圆号与木管呼应——被称作“阿尔卑斯号角”的主题。\n只有 37 秒，动机短；听辨关键是“从 c 小调第一乐章走来的第四乐章终于见到光明”。","tip":"众赞歌主题，C 大调，庄严明亮","mv":[["Ⅰ","稍慢—快板（c 小调）",0],["Ⅱ","持续的行板",0],["Ⅲ","稍快而优雅的",0],["Ⅳ","慢板—更快的快板（主部主题在本乐章开头）",1]],"here":"Ⅳ"},{"id":"t12","t":"交响曲《哈罗尔德在意大利》第一乐章","c":"柏辽兹","era":"浪漫主义","g":"交响曲","country":"法国","yr":"1834","dur":452,"clue":"中提琴独奏＋大乐队（为帕格尼尼而作）；中提琴奏出阴沉、孤寂的“哈罗尔德”主导主题（固定乐思）。\n开头是慢板引子——哈罗尔德在群山中忧郁的漫步；随后进入快板（Allegro），乐队展开群山与暴风雨的画面。","tip":"中提琴独奏＋固定乐思","mv":[["Ⅰ","哈罗尔德在山中（忧郁、幸福与狂喜）",1],["Ⅱ","朝圣者的进行",0],["Ⅲ","阿布鲁齐山民的小夜曲",0],["Ⅳ","强盗的狂欢",0]],"here":"Ⅰ","mk":[[0,"慢板引子：中提琴奏出“哈罗尔德”主题"],[190,"快板 Allegro 进入，乐队展开"]]},{"id":"t13","t":"《匈牙利狂想曲》第 2 首","c":"李斯特","era":"浪漫主义","g":"钢琴独奏","country":"匈牙利","yr":"1847","dur":612,"clue":"恰尔达什舞曲的“两段体”：lassú 慢板→friska 快板，前慢后快是最大特征。\n慢板带吉普赛音阶（增二度）与即兴式装饰；快板靠反复的同音、颤音与急速八度把气氛推向高潮；结尾急板收束。","tip":"前慢后快，吉普赛音阶","mk":[[0,"lassú 慢板（宣叙式引子与哀歌）"],[358,"friska 快板（性格突变，颤音与舞曲）"],[585,"尾声（急板收束）"]]},{"id":"t14","t":"乐剧《指环》“女武神”间奏曲","c":"瓦格纳","era":"浪漫主义","g":"歌剧","country":"德国","yr":"1856","dur":191,"clue":"《女武神》第三幕开场的“女武神的骑行”：铜管（圆号、小号）吹出骑兵号角主题，弦乐快速音型描绘奔马。\n是乐剧的“管弦乐间奏”；瓦格纳的乐队庞大，主导动机与无限旋律贯穿，无分曲式的咏叹调。","tip":"铜管骑兵主题，弦乐奔马"},{"id":"t15","t":"管弦乐前奏曲《牧神午后》","c":"德彪西","era":"浪漫主义","g":"管弦乐","country":"法国","yr":"1894","dur":680,"clue":"长笛独奏开场的半音阶“慵懒”旋律，圆号、竖琴滑奏、加弱音器弦乐；全音音阶与增三和弦。\n没有主题对比与明显节拍动力，靠音色与和声“模糊”地铺开——印象主义的开山之作。","tip":"长笛独奏、全音音阶、朦胧"},{"id":"t16","t":"钢琴套曲《童年情景》第 7 首“梦幻曲”","c":"舒曼","era":"浪漫主义","g":"钢琴独奏","country":"德国","yr":"1838","dur":175,"clue":"F 大调，4/4，弱起；右手单声部歌唱旋律，左手分解和弦伴奏，中段转调再回到原调（ABA）。\n旋律朴素得像儿歌，弱与渐强的呼吸要听得出“梦幻”感。","tip":"F 大调、弱起、朴素歌唱旋律","mv":[["1—13","《童年情景》Op.15 共 13 首小曲（外乡人、捉迷藏、催眠曲……）",0],["7","“梦幻曲”（Träumerei）",1]],"here":"第 7 首"},{"id":"t17","t":"无词歌《春之歌》Op.62 No.6","c":"门德尔松","era":"浪漫主义","g":"钢琴独奏","country":"德国","yr":"1844","dur":139,"clue":"A 大调，6/8；高音区歌唱性旋律＋琶音式伴奏，明亮、轻盈、连绵不断。\n“无词歌”就是把“人声旋律”交给钢琴；中段低音区对比后回到主题。","tip":"6/8、高音区歌唱、明亮","mv":[["Op.62","《无词歌》第六集 6 首",0],["No.6","“春之歌”（Frühlingslied）",1]],"here":"第 6 首"},{"id":"t18","t":"《降 A 大调“英雄”波洛涅兹》Op.53","c":"肖邦","era":"浪漫主义","g":"钢琴独奏","country":"波兰","yr":"1842","dur":427,"clue":"3/4 波洛涅兹（波兰宫廷舞曲）节奏，进行曲气魄；降 A 大调，和弦与八度辉煌。\n中段左手连续八度奏出低音旋律（著名的“骑兵”段），激烈、英雄气概；结尾全奏式和弦收束。","tip":"3/4 波洛涅兹，八度骑兵段"},{"id":"t19","t":"歌剧《被出卖的新嫁娘》序曲","c":"斯美塔那","era":"浪漫主义","g":"歌剧","country":"捷克","yr":"1866","dur":398,"clue":"急板，全乐队；波尔卡与富里安特（捷克民间舞）节奏，旋律舞蹈化、喜剧性强。\n弦乐与木管快速跑动，铜管插入；是捷克民族乐派的“乡土气”。","tip":"急速、波尔卡、捷克民间风"},{"id":"t20","t":"歌剧《水仙女》咏叹调“月亮颂”","c":"德沃夏克","era":"浪漫主义","g":"歌剧","country":"捷克","yr":"1901","dur":408,"clue":"女高音独唱，竖琴与弦乐的柔和伴奏；3/4 拍的宽广咏叹调，旋律深情、起伏大（“银色的月亮……”）。\n典型“德沃夏克式”的乡愁旋律，唱到高潮处乐队加厚，然后收在寂静里。","tip":"女高音、竖琴、宽广深情"},{"id":"t21","t":"第一弦乐四重奏第二乐章“如歌的行板”","c":"柴科夫斯基","era":"浪漫主义","g":"室内乐","country":"俄国","yr":"1871","dur":446,"clue":"四件弦乐器（两小提琴、中提琴、大提琴）的室内乐，2/4；拨弦伴奏＋加弱音器的旋律（中提琴/小提琴）。\n主题取自俄罗斯民歌“瓦尼亚坐在沙发上”，忧伤、朴素；中段对比后主题回来，结尾渐弱。","tip":"拨弦伴奏＋民歌主题，如歌","mv":[["Ⅰ","中速而朴素快板",0],["Ⅱ","如歌的行板（本曲）",1],["Ⅲ","谐谑曲（快板）",0],["Ⅳ","急板—快板",0]],"here":"Ⅱ"},{"id":"t22","t":"交响诗《荒山之夜》","c":"穆索尔斯基","era":"浪漫主义","g":"管弦乐","country":"俄国","yr":"1867","dur":668,"clue":"单乐章交响诗：荒山之夜→女巫聚集与飞行→群魔乱舞（安息日）→钟声与黎明。\n极快的弦乐音型、铜管的粗野呼喊、不协和和声；高潮后骤然收弱，钟声、晨光，结尾平静。","tip":"女巫、安息日、钟声与黎明","mk":[[0,"引子：荒山深夜（低音弦乐与阴暗音响）"],[50,"女巫的喧嚣与飞翔（急速音型）"],[220,"群魔乱舞（安息日的狂舞）"],[440,"钟声·黎明（骤停转弱，尾声）"]]},{"id":"t23","t":"钢琴组曲《图画展览会》第 6 首“两个犹太人”","c":"穆索尔斯基","era":"浪漫主义","g":"钢琴独奏","country":"俄国","yr":"1874","dur":133,"clue":"一首小曲里两个人物：富犹太人——慢、傲慢、低音区的粗重和弦；穷犹太人——快速、紧张、重复音。\n后段两人的音乐叠在一起（穷人的旋律夹在富人的和弦中），最后强奏收束。整曲约 2 分钟。","tip":"富而傲慢／穷而紧张，两形象对撞","mv":[["漫步","Promenade 漫步主题（在各曲之间穿插）",0],["1—10","10 首小曲：侏儒、古堡、杜伊勒里宫、牛车、鸟雏、两个犹太人、里摩日市场、罗马墓穴、鸡脚小屋、基辅大门",0],["6","“两个犹太人，一个富一个穷”",1]],"here":"第 6 首"},{"id":"t24","t":"交响音画《在中亚细亚草原上》","c":"鲍罗丁","era":"浪漫主义","g":"管弦乐","country":"俄国","yr":"1880","dur":447,"clue":"两个主题：俄罗斯主题（弦乐、宽广）与东方主题（英国管／单簧管、五声音阶气息）先后出现、再叠在一起对位。\n底下是持续不动的低音“马队行进”，中间有驼铃般的伴奏；从远而近、由弱到强再远去。","tip":"俄罗斯＋东方主题对位，持续低音"},{"id":"t25","t":"歌剧《纳布科》合唱“飞吧思想，乘着金色的翅膀”","c":"威尔第","era":"浪漫主义","g":"歌剧","country":"意大利","yr":"1842","dur":312,"clue":"四部合唱（“Va, pensiero”），弦乐＋木管的舒缓伴奏，4/4 的旋律宽阔、哀伤。\n歌词是巴比伦河畔对祖国的思念，后来成为意大利复兴运动的“第二国歌”；中段有短暂的紧张，然后回到抒情的合唱。","tip":"四部合唱、思乡、意大利爱国合唱"},{"id":"t26","t":"歌剧《弄臣》咏叹调“女人善变”","c":"威尔第","era":"浪漫主义","g":"歌剧","country":"意大利","yr":"1851","dur":130,"clue":"男高音独唱，3/4 圆舞曲式节奏，旋律轻佻、带跳跃感；乐队伴奏简洁。\n是公爵玩弄女性的浪荡唱段，越到结尾越轻快；常被单独唱，也是听辨“最具意大利性”的男高音旋律。","tip":"3/4 圆舞曲、男高音、轻佻"},{"id":"t27","t":"歌剧《艺术家的生涯》咏叹调“多么冰凉的小手”","c":"普契尼","era":"浪漫主义","g":"歌剧","country":"意大利","yr":"1896","dur":278,"clue":"男高音独唱，真实主义；开头“Che gelida manina”轻柔、近于说话，随后展开成宽阔的抒情旋律（“Mi chiamano Mimì”）。\n乐队以弦乐与竖琴温柔伴衬，高潮句“爱情”处全奏；结尾回到温柔的叙述语气。","tip":"真实主义、抒情男高音、温柔"},{"id":"t28","t":"c 小调第二钢琴协奏曲第一乐章","c":"拉赫玛尼诺夫","era":"浪漫主义","g":"协奏曲","country":"俄国","yr":"1901","dur":655,"clue":"开头 8 个“钟声式”和弦由弱渐强；随后钢琴奏出宽广的第一主题（Allegro moderato）。\n第二主题极其歌唱（乐队弦乐先唱、钢琴接），半音和声与钟声低音贯穿；中段有长大的钢琴华彩，最后宏大全奏收束。","tip":"钟声和弦开头，钢琴与乐队对抗","mv":[["Ⅰ","中板 Moderato（钟声和弦—主题—华彩）",1],["Ⅱ","持续的慢板（最著名的歌唱乐章）",0],["Ⅲ","诙谐的快板（终曲）",0]],"here":"Ⅰ"},{"id":"t29","t":"管弦乐曲《大气层》（Atmosphères）","c":"利盖蒂","era":"20世纪","g":"管弦乐","country":"匈牙利","yr":"1961","dur":548,"clue":"约 65 件弦乐器的“微复调”音块：没有旋律、没有节拍、没有主题，只有持续变化的音色与密度。\n强弱极端（ppp—fff）、音域宽广；听的是“一团声音的呼吸”，不是句法。","tip":"音块、无节拍、微复调"},{"id":"t30","t":"弦乐曲《广岛受难者的哀歌》","c":"潘德雷斯基","era":"20世纪","g":"管弦乐","country":"波兰","yr":"1960","dur":599,"clue":"52 件弦乐：音簇（cluster）、滑音、敲击琴身、极高音区的尖叫与长时间的静止交替。\n“音色音乐”与“偶然性”的里程碑；献给广岛原子弹受害者；听辨要点是弦乐的特殊奏法与剧烈音响对比。","tip":"音簇、滑音、敲击、极端音响"}];
+const DATA = [{"id":"t01","t":"（意）蒙特威尔第--歌剧《奥菲欧》序曲","c":"蒙特威尔第","era":"巴洛克","g":"歌剧","country":"意大利","yr":"1607","dur":105,"clue":"开场托卡塔：同音反复的号角式音型，古乐器音色，随后接短小的利都奈罗。\n没有人声、没有现代弦乐的“厚度”，像一幅古画；是全剧开场前的“号角召唤”。","tip":"巴洛克最早歌剧的开场号角"},{"id":"t02","t":"（意）维瓦尔第--《四季》“夏”第一乐章","c":"维瓦尔第","era":"巴洛克","g":"协奏曲","country":"意大利","yr":"1725","dur":319,"clue":"小提琴独奏＋弦乐＋通奏低音；独奏与全奏交替（回归曲式）。\n急促的短动机、弦乐震音、蜜蜂般飞快的音群——酷热、蚊蝇、酝酿中的雷雨；慢乐章后才在第三乐章下暴风雨。","tip":"炎热、困倦、蚊蝇嗡嗡","mv":[["Ⅰ","快板（酷热与慵懒）",1],["Ⅱ","慢板（蚊蝇与雷声）",0],["Ⅲ","急板（夏季暴风雨）",0]],"here":"Ⅰ"},{"id":"t03","t":"（德）巴赫--《戈德堡变奏曲》主题“咏叹调”","c":"J. S. 巴赫","era":"巴洛克","g":"钢琴独奏","country":"德国","yr":"1741","dur":188,"clue":"萨拉班德舞曲的三拍子，宁静、沉思；装饰音繁复但旋律极简。\n主题是 32 小节的低声部（和声）进行，全曲 30 段变奏都建立在这个低音上——听的是“低音骨架”，不是变奏的热闹。","tip":"三拍子、沉思、装饰音","mv":[["主题","咏叹调（32 小节低音主题）",1],["1—30","30 段变奏（每三首一组，最后一首为集腋成裘的集锦）",0],["再现","主题咏叹调再奏一次",0]],"here":"主题"},{"id":"t04","t":"（德）亨德尔--《弥赛亚》“一个婴儿将为我们诞生”","c":"亨德尔","era":"巴洛克","g":"清唱剧","country":"德国／英国","yr":"1741","dur":220,"clue":"合唱为主体：男低音独唱起句，合唱以赋格式模仿“For unto us a child is born”层层进入。\n弦乐＋通奏低音（羽管键琴/管风琴），英语唱词；结尾“Wonderful, Counsellor”转为明亮欢庆的副歌。","tip":"合唱赋格式进入，英语，欢庆","mv":[["PART I","弥赛亚降临的预言（本曲为第 12 首合唱）",1],["PART II","受难与复活（含《哈利路亚》合唱）",0],["PART III","救赎与复活的确信",0]],"here":"PART I"},{"id":"t05","t":"（奥）莫扎特--歌剧《费加罗的婚礼》序曲","c":"莫扎特","era":"古典主义","g":"歌剧","country":"奥地利","yr":"1786","dur":294,"clue":"Presto 极快，弦乐与木管的急流音型；没有慢引子，直接开跑。\n主题轻快机智、句法短促；尾声全奏收束。是“喜剧节奏”本身，不是剧中某段旋律。","tip":"极快、机智、无慢引子"},{"id":"t06","t":"（德）贝多芬--《钢琴奏鸣曲“月光”》第三乐章","c":"贝多芬","era":"古典主义","g":"钢琴独奏","country":"德国","yr":"1801","dur":461,"clue":"Presto agitato 急板；右手八分音符分解和弦像风暴，左手低音推进。\n激烈、冲动，与第一乐章的月色形成极端反差；中间有短暂的抒情插段，结尾归于急板。","tip":"风暴般的分解和弦","mv":[["Ⅰ","慢板 Adagio sostenuto（月光）",0],["Ⅱ","小快板 Allegretto（间奏）",0],["Ⅲ","急板 Presto agitato（暴风雨）",1]],"here":"Ⅲ"},{"id":"t07","t":"（德）贝多芬--《第六交响曲“田园”》第五乐章","c":"贝多芬","era":"古典主义","g":"交响曲","country":"德国","yr":"1808","dur":502,"clue":"“暴风雨后牧人的感恩之歌”：单簧管/圆号先吹出牧人号角式的主题，弦乐接着歌唱。\n旋律是 2/4 的田野舞曲式主题，配器温暖；结尾转为急板（Allegro）欢快地收束。","tip":"雨过天晴，牧人感恩","mv":[["Ⅰ","初到乡村的愉快感受",0],["Ⅱ","溪边（流水、鸟鸣）",0],["Ⅲ","乡村居民的欢聚",0],["Ⅳ","暴风雨",0],["Ⅴ","暴风雨后牧人的感恩之歌",1]],"here":"Ⅴ"},{"id":"t08","t":"（德）贝多芬--《第九交响曲“合唱”》第四乐章","c":"贝多芬","era":"古典主义","g":"交响曲","country":"德国","yr":"1824","dur":1500,"clue":"开头乐队“狂呼”与低音弦乐宣叙调（像在说“不，不要这个”），依次回顾前三个乐章的主题。\n男中音唱“O Freunde, nicht diese Töne”引出《欢乐颂》主题；四重唱、大合唱、席勒原诗，d 小调转 D 大调。\n结构最复杂：进行曲段、赋格段、行板、双主题赋格、终曲急板都可能被抽到。","tip":"欢乐颂＋合唱＋终曲急板","mv":[["Ⅰ","快板（命运式动机）",0],["Ⅱ","极活泼的谐谑曲",0],["Ⅲ","如歌的慢板",0],["Ⅳ","急板—合唱《欢乐颂》",1]],"here":"Ⅳ","mk":[[0,"引子：乐队狂呼＋低音弦乐宣叙调"],[178,"男中音宣叙“O Freunde, nicht diese Töne”"],[238,"主题呈示：男中音与合唱应答“Freude”"],[330,"合唱与乐队全奏：《欢乐颂》主题"],[645,"男声进行曲段（“Froh, wie seine Sonnen fliegen”）"],[833,"赋格段（“Laufet, Brüder, eure Bahn”）"],[895,"行板：“Seid umschlungen, Millionen”"],[1110,"双主题赋格（欢乐颂＋拥抱主题）"],[1400,"终曲急板 Prestissimo"]]},{"id":"t09","t":"（奥）舒伯特--艺术歌曲-通谱体歌《魔王》","c":"舒伯特","era":"浪漫主义","g":"艺术歌曲","country":"奥地利","yr":"1815","dur":266,"clue":"通谱体（durchkomponiert）：一人唱四个角色（叙述者、父亲、儿子、魔王），靠音色与音区变换。\n钢琴三连音型从头到尾：急促的马蹄与风声；魔王用轻柔的歌唱线条（假声般的甜），儿子惊叫、父亲强作镇定。\n结尾由叙述者收场，音乐归于平静的悲剧。","tip":"通谱体、四个角色、三连音马蹄"},{"id":"t10","t":"（奥）马勒--《第八交响曲》第一乐章","c":"马勒","era":"浪漫主义","g":"交响曲","country":"奥地利","yr":"1907","dur":86,"clue":"双合唱＋八位独唱＋大乐队；拉丁文“Veni, creator spiritus”（来吧，创造之灵）。\n开篇就是全奏与合唱的猛烈呼喊“Veni!”，铜管与管风琴般的音响；片段很短（约 1 分半），是“开天辟地”式的开头。","tip":"拉丁文合唱、巨大音响、Veni 呼喊","mv":[["Ⅰ","Veni creator spiritus（圣灵降临节赞美诗）",1],["Ⅱ","浮士德终场（Faust II）",0]],"here":"Ⅰ"},{"id":"t11","t":"（德）勃拉姆斯--《c小调第一交响曲》第四乐章主部主题","c":"勃拉姆斯","era":"浪漫主义","g":"交响曲","country":"德国","yr":"1876","dur":37,"clue":"C 大调、宽广的众赞歌式旋律，弦乐齐奏、圆号与木管呼应——被称作“阿尔卑斯号角”的主题。\n只有 37 秒，动机短；听辨关键是“从 c 小调第一乐章走来的第四乐章终于见到光明”。","tip":"众赞歌主题，C 大调，庄严明亮","mv":[["Ⅰ","稍慢—快板（c 小调）",0],["Ⅱ","持续的行板",0],["Ⅲ","稍快而优雅的",0],["Ⅳ","慢板—更快的快板（主部主题在本乐章开头）",1]],"here":"Ⅳ"},{"id":"t12","t":"（法）柏辽兹--交响曲《哈罗尔德在意大利》第一乐章","c":"柏辽兹","era":"浪漫主义","g":"交响曲","country":"法国","yr":"1834","dur":452,"clue":"中提琴独奏＋大乐队（为帕格尼尼而作）；中提琴奏出阴沉、孤寂的“哈罗尔德”主导主题（固定乐思）。\n开头是慢板引子——哈罗尔德在群山中忧郁的漫步；随后进入快板（Allegro），乐队展开群山与暴风雨的画面。","tip":"中提琴独奏＋固定乐思","mv":[["Ⅰ","哈罗尔德在山中（忧郁、幸福与狂喜）",1],["Ⅱ","朝圣者的进行",0],["Ⅲ","阿布鲁齐山民的小夜曲",0],["Ⅳ","强盗的狂欢",0]],"here":"Ⅰ","mk":[[0,"慢板引子：中提琴奏出“哈罗尔德”主题"],[190,"快板 Allegro 进入，乐队展开"]]},{"id":"t13","t":"（匈）李斯特--《匈牙利狂想曲》第2首","c":"李斯特","era":"浪漫主义","g":"钢琴独奏","country":"匈牙利","yr":"1847","dur":612,"clue":"恰尔达什舞曲的“两段体”：lassú 慢板→friska 快板，前慢后快是最大特征。\n慢板带吉普赛音阶（增二度）与即兴式装饰；快板靠反复的同音、颤音与急速八度把气氛推向高潮；结尾急板收束。","tip":"前慢后快，吉普赛音阶","mk":[[0,"lassú 慢板（宣叙式引子与哀歌）"],[358,"friska 快板（性格突变，颤音与舞曲）"],[585,"尾声（急板收束）"]]},{"id":"t14","t":"（德）瓦格纳--乐剧《尼伯龙根的指环》“女武神”间奏曲","c":"瓦格纳","era":"浪漫主义","g":"歌剧","country":"德国","yr":"1856","dur":191,"clue":"《女武神》第三幕开场的“女武神的骑行”：铜管（圆号、小号）吹出骑兵号角主题，弦乐快速音型描绘奔马。\n是乐剧的“管弦乐间奏”；瓦格纳的乐队庞大，主导动机与无限旋律贯穿，无分曲式的咏叹调。","tip":"铜管骑兵主题，弦乐奔马"},{"id":"t15","t":"（法）德彪西--管弦乐前奏曲《牧神午后》","c":"德彪西","era":"浪漫主义","g":"管弦乐","country":"法国","yr":"1894","dur":680,"clue":"长笛独奏开场的半音阶“慵懒”旋律，圆号、竖琴滑奏、加弱音器弦乐；全音音阶与增三和弦。\n没有主题对比与明显节拍动力，靠音色与和声“模糊”地铺开——印象主义的开山之作。","tip":"长笛独奏、全音音阶、朦胧"},{"id":"t16","t":"（德）舒曼--钢琴套曲《童年情景》第7首“梦幻曲”","c":"舒曼","era":"浪漫主义","g":"钢琴独奏","country":"德国","yr":"1838","dur":175,"clue":"F 大调，4/4，弱起；右手单声部歌唱旋律，左手分解和弦伴奏，中段转调再回到原调（ABA）。\n旋律朴素得像儿歌，弱与渐强的呼吸要听得出“梦幻”感。","tip":"F 大调、弱起、朴素歌唱旋律","mv":[["1—13","《童年情景》Op.15 共 13 首小曲（外乡人、捉迷藏、催眠曲……）",0],["7","“梦幻曲”（Träumerei）",1]],"here":"第 7 首"},{"id":"t17","t":"（德）门德尔松--无词歌《春之歌》Op.62","c":"门德尔松","era":"浪漫主义","g":"钢琴独奏","country":"德国","yr":"1844","dur":139,"clue":"A 大调，6/8；高音区歌唱性旋律＋琶音式伴奏，明亮、轻盈、连绵不断。\n“无词歌”就是把“人声旋律”交给钢琴；中段低音区对比后回到主题。","tip":"6/8、高音区歌唱、明亮","mv":[["Op.62","《无词歌》第六集 6 首",0],["No.6","“春之歌”（Frühlingslied）",1]],"here":"第 6 首"},{"id":"t18","t":"（波）肖邦--《降A大调“英雄”波洛涅兹舞曲》","c":"肖邦","era":"浪漫主义","g":"钢琴独奏","country":"波兰","yr":"1842","dur":427,"clue":"3/4 波洛涅兹（波兰宫廷舞曲）节奏，进行曲气魄；降 A 大调，和弦与八度辉煌。\n中段左手连续八度奏出低音旋律（著名的“骑兵”段），激烈、英雄气概；结尾全奏式和弦收束。","tip":"3/4 波洛涅兹，八度骑兵段"},{"id":"t19","t":"（捷）斯美塔那--歌剧《被出卖的新嫁娘》序曲","c":"斯美塔那","era":"浪漫主义","g":"歌剧","country":"捷克","yr":"1866","dur":398,"clue":"急板，全乐队；波尔卡与富里安特（捷克民间舞）节奏，旋律舞蹈化、喜剧性强。\n弦乐与木管快速跑动，铜管插入；是捷克民族乐派的“乡土气”。","tip":"急速、波尔卡、捷克民间风"},{"id":"t20","t":"（捷）德沃夏克--歌剧《水仙女》咏叹调 “月亮颂”","c":"德沃夏克","era":"浪漫主义","g":"歌剧","country":"捷克","yr":"1901","dur":408,"clue":"女高音独唱，竖琴与弦乐的柔和伴奏；3/4 拍的宽广咏叹调，旋律深情、起伏大（“银色的月亮……”）。\n典型“德沃夏克式”的乡愁旋律，唱到高潮处乐队加厚，然后收在寂静里。","tip":"女高音、竖琴、宽广深情"},{"id":"t21","t":"（俄）柴科夫斯基--《第一弦乐四重奏》第二乐章“如歌的行板”","c":"柴科夫斯基","era":"浪漫主义","g":"室内乐","country":"俄国","yr":"1871","dur":446,"clue":"四件弦乐器（两小提琴、中提琴、大提琴）的室内乐，2/4；拨弦伴奏＋加弱音器的旋律（中提琴/小提琴）。\n主题取自俄罗斯民歌“瓦尼亚坐在沙发上”，忧伤、朴素；中段对比后主题回来，结尾渐弱。","tip":"拨弦伴奏＋民歌主题，如歌","mv":[["Ⅰ","中速而朴素快板",0],["Ⅱ","如歌的行板（本曲）",1],["Ⅲ","谐谑曲（快板）",0],["Ⅳ","急板—快板",0]],"here":"Ⅱ"},{"id":"t22","t":"（俄）穆索尔斯基--交响诗《荒山之夜》","c":"穆索尔斯基","era":"浪漫主义","g":"管弦乐","country":"俄国","yr":"1867","dur":668,"clue":"单乐章交响诗：荒山之夜→女巫聚集与飞行→群魔乱舞（安息日）→钟声与黎明。\n极快的弦乐音型、铜管的粗野呼喊、不协和和声；高潮后骤然收弱，钟声、晨光，结尾平静。","tip":"女巫、安息日、钟声与黎明","mk":[[0,"引子：荒山深夜（低音弦乐与阴暗音响）"],[50,"女巫的喧嚣与飞翔（急速音型）"],[220,"群魔乱舞（安息日的狂舞）"],[440,"钟声·黎明（骤停转弱，尾声）"]]},{"id":"t23","t":"（俄）穆索尔斯基--钢琴组曲《图画展览会》第6首“两个犹太人，一个富一个穷”","c":"穆索尔斯基","era":"浪漫主义","g":"钢琴独奏","country":"俄国","yr":"1874","dur":133,"clue":"一首小曲里两个人物：富犹太人——慢、傲慢、低音区的粗重和弦；穷犹太人——快速、紧张、重复音。\n后段两人的音乐叠在一起（穷人的旋律夹在富人的和弦中），最后强奏收束。整曲约 2 分钟。","tip":"富而傲慢／穷而紧张，两形象对撞","mv":[["漫步","Promenade 漫步主题（在各曲之间穿插）",0],["1—10","10 首小曲：侏儒、古堡、杜伊勒里宫、牛车、鸟雏、两个犹太人、里摩日市场、罗马墓穴、鸡脚小屋、基辅大门",0],["6","“两个犹太人，一个富一个穷”",1]],"here":"第 6 首"},{"id":"t24","t":"（俄）鲍罗丁--交响音画《在中亚细亚草原上》","c":"鲍罗丁","era":"浪漫主义","g":"管弦乐","country":"俄国","yr":"1880","dur":447,"clue":"两个主题：俄罗斯主题（弦乐、宽广）与东方主题（英国管／单簧管、五声音阶气息）先后出现、再叠在一起对位。\n底下是持续不动的低音“马队行进”，中间有驼铃般的伴奏；从远而近、由弱到强再远去。","tip":"俄罗斯＋东方主题对位，持续低音"},{"id":"t25","t":"（意）威尔第--早期歌剧《纳布科》 合唱“飞吧思想，乘着金色的翅膀”","c":"威尔第","era":"浪漫主义","g":"歌剧","country":"意大利","yr":"1842","dur":312,"clue":"四部合唱（“Va, pensiero”），弦乐＋木管的舒缓伴奏，4/4 的旋律宽阔、哀伤。\n歌词是巴比伦河畔对祖国的思念，后来成为意大利复兴运动的“第二国歌”；中段有短暂的紧张，然后回到抒情的合唱。","tip":"四部合唱、思乡、意大利爱国合唱"},{"id":"t26","t":"（意）威尔第--歌剧《弄臣》国王咏叹调 “女人善变”","c":"威尔第","era":"浪漫主义","g":"歌剧","country":"意大利","yr":"1851","dur":130,"clue":"男高音独唱，3/4 圆舞曲式节奏，旋律轻佻、带跳跃感；乐队伴奏简洁。\n是公爵玩弄女性的浪荡唱段，越到结尾越轻快；常被单独唱，也是听辨“最具意大利性”的男高音旋律。","tip":"3/4 圆舞曲、男高音、轻佻"},{"id":"t27","t":"（意）普契尼--真实主义歌剧《艺术家的生涯》 鲁道夫咏叹调 “多么冰凉的小手”","c":"普契尼","era":"浪漫主义","g":"歌剧","country":"意大利","yr":"1896","dur":278,"clue":"男高音独唱，真实主义；开头“Che gelida manina”轻柔、近于说话，随后展开成宽阔的抒情旋律（“Mi chiamano Mimì”）。\n乐队以弦乐与竖琴温柔伴衬，高潮句“爱情”处全奏；结尾回到温柔的叙述语气。","tip":"真实主义、抒情男高音、温柔"},{"id":"t28","t":"（俄）拉赫曼尼诺夫--《c小调第二钢琴协奏曲》第一乐章","c":"拉赫玛尼诺夫","era":"浪漫主义","g":"协奏曲","country":"俄国","yr":"1901","dur":655,"clue":"开头 8 个“钟声式”和弦由弱渐强；随后钢琴奏出宽广的第一主题（Allegro moderato）。\n第二主题极其歌唱（乐队弦乐先唱、钢琴接），半音和声与钟声低音贯穿；中段有长大的钢琴华彩，最后宏大全奏收束。","tip":"钟声和弦开头，钢琴与乐队对抗","mv":[["Ⅰ","中板 Moderato（钟声和弦—主题—华彩）",1],["Ⅱ","持续的慢板（最著名的歌唱乐章）",0],["Ⅲ","诙谐的快板（终曲）",0]],"here":"Ⅰ"},{"id":"t29","t":"（匈）利盖蒂--管弦乐曲《大气层》","c":"利盖蒂","era":"20世纪","g":"管弦乐","country":"匈牙利","yr":"1961","dur":548,"clue":"约 65 件弦乐器的“微复调”音块：没有旋律、没有节拍、没有主题，只有持续变化的音色与密度。\n强弱极端（ppp—fff）、音域宽广；听的是“一团声音的呼吸”，不是句法。","tip":"音块、无节拍、微复调"},{"id":"t30","t":"（波）潘德雷斯基--弦乐曲《广岛受难者的哀歌》","c":"潘德雷斯基","era":"20世纪","g":"管弦乐","country":"波兰","yr":"1960","dur":599,"clue":"52 件弦乐：音簇（cluster）、滑音、敲击琴身、极高音区的尖叫与长时间的静止交替。\n“音色音乐”与“偶然性”的里程碑；献给广岛原子弹受害者；听辨要点是弦乐的特殊奏法与剧烈音响对比。","tip":"音簇、滑音、敲击、极端音响"}];
 const $ = s => document.querySelector(s);
 const au = $('#au');
 const state = {filter:'全部', genre:'全部', q:'', cur:null, quiz:false, revealed:true, loop:false, speed:1, exam:null};
@@ -294,9 +342,9 @@ function renderList(){
     c.innerHTML=`<span class="num">${String(i+1).padStart(2,'0')}</span>
       <span class="body">
         <span class="ttl">${d.t}</span>
-        <span class="meta"><span>${d.c}</span><span class="dot">·</span><span>${d.era}</span><span class="dot">·</span><span>${fmt(d.dur)}</span>${hasMv?'<span class="tag mv">多乐章</span>':''}${d.mk&&d.mk.length?'<span class="tag">可跳段</span>':''}</span>
+        <span class="meta"><span>${d.era}</span><span class="dot">·</span><span>${d.g}</span><span class="dot">·</span><span>${fmt(d.dur)}</span>${hasMv?'<span class="tag mv">多乐章</span>':''}${d.mk&&d.mk.length?'<span class="tag">可跳段</span>':''}</span>
       </span><span class="go">›</span>`;
-    c.onclick=()=>{ state.exam=null; $('#revealbar').style.display='none'; openSheet(d.id); play(d.id, 0); };
+    c.onclick=()=>{ state.exam=null; $('#qscreen').classList.remove('on'); openSheet(d.id); play(d.id, 0); };
     list.appendChild(c);
   });
 }
@@ -315,7 +363,7 @@ function play(id, at){
   watchAudio();
   state.quiz=false; state.revealed=true;
   document.body.classList.remove('quiz');
-  $('#revealbar').style.display='none';
+  $('#qscreen').classList.remove('on');
   $('#pTitle').textContent=d.t;
   $('#pSub').textContent=d.c+' · '+d.era+' · '+d.g+(d.here?' · 本库为 '+d.here:'');
   $('#tot').textContent=fmt(d.dur);
@@ -345,6 +393,7 @@ $('#play').onclick=()=>{ if(!state.cur){ const v=visible(); if(v.length) play(v[
 $('#prev').onclick=()=>step(-1);
 $('#next').onclick=()=>step(1);
 function step(dir){
+  if(state.quiz) return;
   if(state.exam){
     const n=state.exam.ids.length;
     state.exam.i=Math.max(0, Math.min(n-1, state.exam.i+dir));
@@ -390,23 +439,105 @@ $('#bar').addEventListener('click', (e)=>{
 });
 
 /* ---------- 随机抽考 ---------- */
+const qsEl = $('#qscreen');
+function quizFit(){
+  const ph = $('#player').offsetHeight || 0;
+  qsEl.style.bottom = ph + 'px';
+}
 function quizPlay(id){
-  state.quiz=true; state.revealed=false;
   closeSheet();
   play(id, 0);
   state.quiz=true; state.revealed=false;
   document.body.classList.add('quiz');
   $('#pTitle').textContent='？？？ 这是哪一首？';
   $('#pSub').textContent = state.exam ? ('模拟卷 第 '+(state.exam.i+1)+' / '+state.exam.ids.length+' 题 · 先听，再揭晓') : '正在播放 · 先听，再揭晓';
-  $('#revealBtn').textContent='👁 揭晓答案';
-  $('#revealbar').style.display='flex';
   $('#fill').style.width='0%';
+  $('#mkchips').style.visibility='hidden';
+  renderTicks(track(id));
+  $('#ticks').style.visibility='hidden';
+  quizFit();
+  qsEl.classList.add('on');
+  $('#qsProg').textContent = state.exam ? ('模拟卷 第 '+(state.exam.i+1)+' / '+state.exam.ids.length+' 题') : '随机抽考';
+  $('#qsAsk').style.display='flex';
+  $('#qsAns').style.display='none';
+  $('#qsBody').scrollTop = 0;
 }
-$('#quizBtn').onclick=()=>{
-  const v=visible(); if(!v.length) return;
-  state.exam=null;
+function quizReveal(){
+  const d=track(state.cur); if(!d) return;
+  if(!state.quiz || state.revealed) return;
+  state.quiz=false; state.revealed=true;
+  document.body.classList.remove('quiz');
+  $('#pTitle').textContent=d.t;
+  $('#pSub').textContent=d.c+' · '+d.era+' · '+d.g+(d.here?' · 本库为 '+d.here:'');
+  $('#mkchips').style.visibility='visible';
+  $('#ticks').style.visibility='visible';
+  renderMkChips(d);
+  $('#qsTitle').textContent=d.t;
+  $('#qsSub').textContent=d.c+'　'+d.era+'　'+d.g+'　'+d.country+'　'+d.yr;
+  $('#qsBadges').innerHTML = `<span class="tag">${d.g}</span><span class="tag">${d.country}</span><span class="tag">时长 ${fmt(d.dur)}</span>`+(d.mv&&d.mv.length?'<span class="tag mv">多乐章作品</span>':'')+(d.mk&&d.mk.length?'<span class="tag">可跳段</span>':'');
+  $('#qsClue').textContent=d.clue;
+  $('#qsTip').textContent='一句话记忆：'+d.tip;
+  let mv='';
+  if(d.mv&&d.mv.length){
+    mv += '<div class="sH">全曲乐章 / 结构（'+(d.here?('本库：'+d.here):'本库：片段')+'）</div><div class="mvlist">';
+    d.mv.forEach(m=>{
+      mv += `<div class="mvrow${m[2]?' here':''}"><span class="mn">${m[0]}</span><span class="mt">${m[1]}</span>${m[2]?'<span class="heretag">本库</span>':''}</div>`;
+    });
+    mv += '</div>';
+  }
+  $('#qsMvWrap').innerHTML=mv;
+  let mk='';
+  if(d.mk&&d.mk.length){
+    mk += '<div class="sH">段内快跳（点一下直接跳到）</div><div class="mklist">';
+    d.mk.forEach(m=>{ mk += `<button class="mkrow" data-at="${m[0]}"><span class="tm">${fmt(m[0])}</span><span>${m[1]}</span></button>`; });
+    mk += '</div>';
+  }
+  $('#qsMkWrap').innerHTML=mk;
+  document.querySelectorAll('#qscreen .mkrow').forEach(b=> b.onclick=()=>{ au.currentTime=+b.dataset.at; au.play(); });
+  $('#qsNote').textContent = (d.mv&&d.mv.length && !(d.mk&&d.mk.length)) ? '注：本库只有这一段的录音；其余乐章按上面的顺序记名字与性格。' : '';
+  if(state.exam){
+    const n=state.exam.ids.length, last=state.exam.i>=n-1;
+    $('#qsNext').textContent = last ? '✓ 完成本轮 · 再抽一轮' : ('下一首 →（'+(state.exam.i+2)+' / '+n+'）');
+  } else {
+    $('#qsNext').textContent = '🎲 再抽一首';
+  }
+  $('#qsAsk').style.display='none';
+  $('#qsAns').style.display='block';
+  $('#qsBody').scrollTop = 0;
+  quizFit();
+}
+function quizNext(){
+  if(state.exam){
+    const n=state.exam.ids.length;
+    if(state.exam.i >= n-1){ $('#examBtn').click(); return; }
+    state.exam.i++;
+    quizPlay(state.exam.ids[state.exam.i]);
+  } else {
+    $('#quizBtn').click();
+  }
+}
+function quizExit(){
+  state.quiz=false; state.revealed=true; state.exam=null;
+  document.body.classList.remove('quiz');
+  qsEl.classList.remove('on');
+  $('#mkchips').style.visibility='visible';
+  $('#ticks').style.visibility='visible';
+  const d=track(state.cur);
+  if(d){
+    renderMkChips(d);
+    $('#pTitle').textContent=d.t;
+    $('#pSub').textContent=d.c+' · '+d.era+' · '+d.g+(d.here?' · 本库为 '+d.here:'');
+  }
+}
+function pickRandom(){
+  const v=visible(); if(!v.length) return null;
   let d=v[Math.floor(Math.random()*v.length)];
   if(v.length>1 && d.id===state.cur) d=v[(v.indexOf(d)+1)%v.length];
+  return d;
+}
+$('#quizBtn').onclick=()=>{
+  state.exam=null;
+  const d=pickRandom(); if(!d) return;
   quizPlay(d.id);
 };
 $('#examBtn').onclick=()=>{
@@ -415,28 +546,12 @@ $('#examBtn').onclick=()=>{
   state.exam={ids:v.slice(0, Math.min(10, v.length)).map(d=>d.id), i:0};
   quizPlay(state.exam.ids[0]);
 };
-$('#revealBtn').onclick=()=>{
-  const d=track(state.cur); if(!d) return;
-  if(state.quiz && !state.revealed){
-    state.quiz=false; state.revealed=true;
-    document.body.classList.remove('quiz');
-    $('#pTitle').textContent=d.t;
-    $('#pSub').textContent=d.c+' · '+d.era+' · '+d.g+(d.here?' · 本库为 '+d.here:'');
-    openSheet(d.id);
-    if(state.exam){
-      const n=state.exam.ids.length;
-      $('#revealBtn').textContent = (state.exam.i>=n-1) ? '✓ 最后一题 · 再抽一轮' : ('下一首 →（'+(state.exam.i+2)+' / '+n+'）');
-      $('#revealbar').style.display='flex';
-      $('#pSub').textContent='模拟卷 第 '+(state.exam.i+1)+' / '+n+' 题 · '+d.c+' · '+d.era;
-    } else {
-      $('#revealbar').style.display='none';
-    }
-  } else if(state.exam){
-    state.exam.i++;
-    if(state.exam.i >= state.exam.ids.length){ $('#examBtn').click(); return; }
-    quizPlay(state.exam.ids[state.exam.i]);
-  }
-};
+$('#qsReveal').onclick=quizReveal;
+$('#qsReplay0').onclick=()=>{ au.currentTime=0; au.play(); };
+$('#qsReplay').onclick=()=>{ au.currentTime=0; au.play(); };
+$('#qsNext').onclick=quizNext;
+$('#qsExit').onclick=quizExit;
+window.addEventListener('resize', ()=>{ if(state.quiz || qsEl.classList.contains('on')) quizFit(); });
 
 /* ---------- 详情面板 ---------- */
 function openSheet(id){
@@ -464,14 +579,10 @@ function openSheet(id){
   $('#sMkWrap').innerHTML=mk;
   document.querySelectorAll('.mkrow').forEach(b=> b.onclick=()=>{ au.currentTime=+b.dataset.at; au.play(); });
   $('#sNote').textContent = (d.mv&&d.mv.length && !(d.mk&&d.mk.length)) ? '注：本库只有这一段的录音；其余乐章按上面的顺序记名字与性格。' : '';
-  if(state.exam){
-    const n=state.exam.ids.length, last=state.exam.i>=n-1;
-    $('#sNext').style.display='block';
-    $('#sNext').textContent = last ? '✓ 完成本轮 · 再抽一轮' : ('下一首 →（'+(state.exam.i+2)+' / '+n+'）');
-  } else { $('#sNext').style.display='none'; }
+  $('#sNext').style.display='none';
   $('#sheet').classList.add('on'); $('#scrim').classList.add('on');
 }
-$('#sNext').onclick=()=>{ closeSheet(); $('#revealBtn').click(); };
+$('#sNext').onclick=closeSheet;
 function closeSheet(){ $('#sheet').classList.remove('on'); $('#scrim').classList.remove('on'); }
 $('#scrim').onclick=closeSheet; $('#sClose').onclick=closeSheet;
 

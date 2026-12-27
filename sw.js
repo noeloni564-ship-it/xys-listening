@@ -10,14 +10,26 @@ self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
-  e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => {
-    if (hit) return hit;
-    return fetch(req).then(res => {
+  const url = new URL(req.url);
+  if (url.origin !== location.origin) return;
+  const isDoc = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html') ||
+                /\.html$/.test(url.pathname) || url.pathname.endsWith('/');
+  if (isDoc) {
+    e.respondWith(fetch(req).then(res => {
       const copy = res.clone();
-      if (res && res.ok && new URL(req.url).origin === location.origin) {
-        caches.open(VERSION).then(c => c.put(req, copy)).catch(() => {});
-      }
+      if (res && res.ok) caches.open(VERSION).then(c => c.put(req, copy)).catch(() => {});
       return res;
-    }).catch(() => new Response('offline', { status: 504 }));
-  }));
+    }).catch(() => caches.match(req, { ignoreSearch: true }).then(h => h || caches.match('./index.html'))));
+    return;
+  }
+  if (/\.(mp3|png|webmanifest)$/.test(url.pathname)) {
+    e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => {
+      if (hit) return hit;
+      return fetch(req).then(res => {
+        const copy = res.clone();
+        if (res && res.ok) caches.open(VERSION).then(c => c.put(req, copy)).catch(() => {});
+        return res;
+      });
+    }));
+  }
 });
